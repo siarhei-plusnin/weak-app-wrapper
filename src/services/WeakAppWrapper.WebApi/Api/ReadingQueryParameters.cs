@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace WeakAppWrapper.WebApi.Api;
 
-public sealed class ReadingQueryParameters
+public abstract class ReadingFilterQueryParameters
 {
     [FromQuery(Name = "source")]
     public string? Source { get; set; }
@@ -27,7 +27,10 @@ public sealed class ReadingQueryParameters
 
     [FromQuery(Name = "maxValue")]
     public double? MaxValue { get; set; }
+}
 
+public sealed class ReadingQueryParameters : ReadingFilterQueryParameters
+{
     [FromQuery(Name = "page")]
     public int? Page { get; set; }
 
@@ -39,7 +42,26 @@ public sealed class ReadingQueryParameters
 
     [FromQuery(Name = "sortDirection")]
     public string? SortDirection { get; set; }
+}
 
+public sealed class LatestReadingQueryParameters : ReadingFilterQueryParameters
+{
+    [FromQuery(Name = "limit")]
+    public int? Limit { get; set; }
+}
+
+public abstract class AggregationQueryParameters : ReadingFilterQueryParameters
+{
+    [FromQuery(Name = "limit")]
+    public int? Limit { get; set; }
+}
+
+public sealed class LocationAggregationQueryParameters : AggregationQueryParameters;
+
+public sealed class TypeAggregationQueryParameters : AggregationQueryParameters;
+
+public sealed class TimeAggregationQueryParameters : AggregationQueryParameters
+{
     [FromQuery(Name = "bucket")]
     public string? Bucket { get; set; }
 }

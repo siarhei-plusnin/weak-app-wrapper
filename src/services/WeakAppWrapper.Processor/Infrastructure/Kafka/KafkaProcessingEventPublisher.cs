@@ -14,13 +14,37 @@ public sealed class KafkaProcessingEventPublisher(
     internal const string ProcessedProducerName = "processed-readings";
     internal const string RawDeadLetterProducerName = "raw-dead-letters";
 
-    public Task PublishProcessedAsync(ProcessedReadingMessage message, CancellationToken cancellationToken) =>
-        producerAccessor
+    public async Task PublishProcessedAsync(ProcessedReadingMessage message, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Task publishTask = producerAccessor
             .GetProducer(ProcessedProducerName)
             .ProduceAsync(kafkaOptions.CurrentValue.ProcessedTopic, message.ReadingId.ToString("D"), message);
+        ObservePublicationFault(publishTask);
+        await publishTask.WaitAsync(cancellationToken);
+    }
 
-    public Task PublishRawDeadLetterAsync(RawMessageDeadLetterMessage message, CancellationToken cancellationToken) =>
-        producerAccessor
+    public async Task PublishRawDeadLetterAsync(
+        RawMessageDeadLetterMessage message,
+        CancellationToken cancellationToken
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Task publishTask = producerAccessor
             .GetProducer(RawDeadLetterProducerName)
             .ProduceAsync(kafkaOptions.CurrentValue.RawDeadLetterTopic, message.SourceMessageId, message);
+        ObservePublicationFault(publishTask);
+        await publishTask.WaitAsync(cancellationToken);
+    }
+
+    private static void ObservePublicationFault(Task publication) =>
+        _ = publication.ContinueWith(
+            completed =>
+            {
+                _ = completed.Exception;
+            },
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default
+        );
 }

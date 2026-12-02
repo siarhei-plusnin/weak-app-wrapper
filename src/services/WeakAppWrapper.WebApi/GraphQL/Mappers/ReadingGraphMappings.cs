@@ -1,6 +1,7 @@
 using System.Text.Json;
 using WeakAppWrapper.WebApi.GraphQL.Models;
 using WeakAppWrapper.WebApi.Models;
+using WeakAppWrapper.WebApi.Projections;
 
 namespace WeakAppWrapper.WebApi.GraphQL.Mappers;
 
@@ -61,6 +62,29 @@ public static class ReadingGraphPageMappingExtensions
                 page.TotalCount,
                 page.Page,
                 page.PageSize
+            );
+    }
+}
+
+public static class ReadingGraphAggregationMappingExtensions
+{
+    extension(AggregationQueryRow row)
+    {
+        public ReadingAggregationGraph ToGraphAggregation() =>
+            new(
+                row.Source,
+                row.Name,
+                row.Type,
+                row.BucketStart,
+                MetricCatalog.TryParse(row.MetricKey, out MetricKey metricKey) ? metricKey : null,
+                row.Count,
+                row.Sum,
+                row.Average,
+                row.Minimum,
+                row.Maximum,
+                row.TrueCount,
+                row.FalseCount,
+                row.TrueRate
             );
     }
 }

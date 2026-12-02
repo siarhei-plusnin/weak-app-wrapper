@@ -28,6 +28,10 @@ namespace WeakAppWrapper.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempt_count");
+
                     b.Property<string>("CorrelationId")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -50,6 +54,10 @@ namespace WeakAppWrapper.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("message_key");
 
+                    b.Property<DateTimeOffset?>("NextAttemptAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at");
+
                     b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("occurred_at");
@@ -69,7 +77,11 @@ namespace WeakAppWrapper.Persistence.Migrations
                     b.HasIndex("CorrelationId")
                         .HasDatabaseName("ix_outbox_messages_correlation_id");
 
-                    b.HasIndex("EventType", "PublishedAt", "OccurredAt")
+                    b.HasIndex("PublishedAt")
+                        .HasDatabaseName("ix_outbox_messages_published_at")
+                        .HasFilter("published_at IS NOT NULL");
+
+                    b.HasIndex("EventType", "PublishedAt", "NextAttemptAt", "OccurredAt")
                         .HasDatabaseName("ix_outbox_messages_pending");
 
                     b.ToTable("outbox_messages", (string)null);

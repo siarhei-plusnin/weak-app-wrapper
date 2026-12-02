@@ -1,6 +1,7 @@
 namespace WeakAppWrapper.WebApi.Models;
 
 public sealed record MetricDefinition(
+    MetricKey Key,
     string JsonKey,
     string ReadingType,
     MetricValueKind ValueKind,
@@ -10,46 +11,57 @@ public sealed record MetricDefinition(
 
 public static class MetricCatalog
 {
+    public static IReadOnlyList<MetricDefinition> Definitions { get; } =
+    [
+        new(MetricKey.Co2, "co2", "air_quality", MetricValueKind.Numeric, "number", "co2"),
+        new(MetricKey.Pm25, "pm25", "air_quality", MetricValueKind.Numeric, "number", "pm25"),
+        new(MetricKey.Humidity, "humidity", "air_quality", MetricValueKind.Numeric, "number", "humidity"),
+        new(MetricKey.Energy, "energy", "energy", MetricValueKind.Numeric, "number", "energy"),
+        new(MetricKey.MotionDetected, "motionDetected", "motion", MetricValueKind.Boolean, "boolean", "motionDetected"),
+    ];
+
+    public static IReadOnlyList<string> AcceptedValues { get; } =
+    [.. Definitions.Select(definition => definition.ApiName)];
+
     public static MetricDefinition GetDefinition(MetricKey metricKey) =>
-        metricKey switch
+        TryGetDefinition(metricKey, out MetricDefinition definition)
+            ? definition
+            : throw new ArgumentOutOfRangeException(nameof(metricKey), metricKey, "Unknown metric key.");
+
+    public static bool TryGetDefinition(MetricKey metricKey, out MetricDefinition definition)
+    {
+        MetricDefinition? match = Definitions.FirstOrDefault(definition => definition.Key == metricKey);
+
+        if (match is not null)
         {
-            MetricKey.Co2 => new("co2", "air_quality", MetricValueKind.Numeric, "number", "co2"),
-            MetricKey.Pm25 => new("pm25", "air_quality", MetricValueKind.Numeric, "number", "pm25"),
-            MetricKey.Humidity => new("humidity", "air_quality", MetricValueKind.Numeric, "number", "humidity"),
-            MetricKey.Energy => new("energy", "energy", MetricValueKind.Numeric, "number", "energy"),
-            MetricKey.MotionDetected => new(
-                "motionDetected",
-                "motion",
-                MetricValueKind.Boolean,
-                "boolean",
-                "motionDetected"
-            ),
-            _ => throw new ArgumentOutOfRangeException(nameof(metricKey), metricKey, "Unknown metric key."),
-        };
+            definition = match;
+            return true;
+        }
+
+        definition = null!;
+        return false;
+    }
 
     public static bool TryParse(string? value, out MetricKey metricKey)
     {
-        switch (value?.Trim().ToLowerInvariant())
+        string? normalized = value?.Trim();
+        MetricDefinition? definition = Definitions.FirstOrDefault(definition =>
+            string.Equals(definition.ApiName, normalized, StringComparison.OrdinalIgnoreCase)
+        );
+
+        if (definition is not null)
         {
-            case "co2":
-                metricKey = MetricKey.Co2;
-                return true;
-            case "pm25":
-                metricKey = MetricKey.Pm25;
-                return true;
-            case "humidity":
-                metricKey = MetricKey.Humidity;
-                return true;
-            case "energy":
-                metricKey = MetricKey.Energy;
-                return true;
-            case "motiondetected":
-            case "motion_detected":
-                metricKey = MetricKey.MotionDetected;
-                return true;
-            default:
-                metricKey = default;
-                return false;
+            metricKey = definition.Key;
+            return true;
         }
+
+        if (string.Equals(normalized, "motion_detected", StringComparison.OrdinalIgnoreCase))
+        {
+            metricKey = MetricKey.MotionDetected;
+            return true;
+        }
+
+        metricKey = default;
+        return false;
     }
 }

@@ -21,18 +21,18 @@ public sealed class RawMessageDeadLetterMiddleware(
         }
         catch (JsonException exception)
         {
-            string sourceMessageId =
-                ReadMessagePart(context.Message.Key)
+            string sourceMessageId = ReadMessagePart(context.Message.Key)
                 ?? $"{context.ConsumerContext.Topic}-{context.ConsumerContext.Partition}-{context.ConsumerContext.Offset}";
 
             JsonElement rawMessage = JsonSerializer.SerializeToElement(
                 new
                 {
-                    context.ConsumerContext.Topic,
-                    context.ConsumerContext.Partition,
-                    context.ConsumerContext.Offset,
-                    Key = ReadMessagePart(context.Message.Key),
-                    Value = ReadMessagePart(context.Message.Value),
+                    schemaVersion = 1,
+                    topic = context.ConsumerContext.Topic,
+                    partition = context.ConsumerContext.Partition,
+                    offset = context.ConsumerContext.Offset,
+                    key = ReadMessagePart(context.Message.Key),
+                    value = ReadMessagePart(context.Message.Value),
                 }
             );
 
@@ -62,7 +62,11 @@ public sealed class RawMessageDeadLetterMiddleware(
         catch (Exception exception)
         {
             context.ConsumerContext.ShouldStoreOffset = false;
-            logger.FailedToProcessRawKafkaMessage(exception, context.ConsumerContext.Topic, context.ConsumerContext.Offset);
+            logger.FailedToProcessRawKafkaMessage(
+                exception,
+                context.ConsumerContext.Topic,
+                context.ConsumerContext.Offset
+            );
             throw;
         }
     }

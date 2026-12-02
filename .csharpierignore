@@ -1,0 +1,8 @@
+# Ignore any folder named Migrations anywhere in the project
+**/Migrations/
+
+# Ignore any folder named frontend anywhere in the project
+**/frontend/
+
+# Ignore specific file patterns
+*.Designer.cs

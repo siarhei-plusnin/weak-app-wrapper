@@ -68,6 +68,73 @@ public sealed class WeakAppReadingNormalizerTests
     }
 
     [Fact]
+    public void NormalizePreservesLocationWhitespace()
+    {
+        WeakAppMetersPolledMessage message = CreateMessage(
+            """[{"type":"energy","name":" Office ","payload":{"energy":123.45}}]""",
+            DateTimeOffset.UtcNow
+        );
+
+        IReadOnlyList<NormalizedReading> reading = WeakAppReadingNormalizer.Normalize(message);
+
+        Assert.Equal(" Office ", reading[0].Name);
+        Assert.Equal(" Office ", reading[0].RawRecord.GetProperty("name").GetString());
+    }
+
+    [Theory]
+    [InlineData("""{"type":"motion","name":"Office","payload":{"motionDetected":"false"}}""")]
+    [InlineData("""{"type":"energy","name":"Office","payload":{}}""")]
+    [InlineData("""{"type":"energy","name":"Office","payload":{"energy":"123"}}""")]
+    [InlineData("""{"type":"air_quality","name":"Office","payload":{"co2":1,"pm25":2}}""")]
+    public void NormalizeRejectsInvalidKnownPayloads(string meter)
+    {
+        WeakAppMetersPolledMessage message = CreateMessage($"[{meter}]", DateTimeOffset.UtcNow);
+
+        Assert.Throws<WeakAppPayloadException>(() => WeakAppReadingNormalizer.Normalize(message));
+    }
+
+    [Fact]
+    public void NormalizeRejectsPayloadsThatExceedTheMessageSizeBudget()
+    {
+        string oversizedValue = new('x', 768 * 1024);
+        string meter = JsonSerializer.Serialize(
+            new
+            {
+                type = "future_sensor",
+                name = "Office",
+                payload = new { value = oversizedValue },
+            }
+        );
+        WeakAppMetersPolledMessage message = CreateMessage($"[{meter}]", DateTimeOffset.UtcNow);
+
+        Assert.Throws<WeakAppPayloadException>(() => WeakAppReadingNormalizer.Normalize(message));
+    }
+
+    [Fact]
+    public void NormalizeRejectsPayloadsWithTooManyMeters()
+    {
+        const string meter = """{"type":"energy","name":"Office","payload":{"energy":1}}""";
+        string payload = $"[{string.Join(',', Enumerable.Repeat(meter, 10_001))}]";
+        WeakAppMetersPolledMessage message = CreateMessage(payload, DateTimeOffset.UtcNow);
+
+        Assert.Throws<WeakAppPayloadException>(() => WeakAppReadingNormalizer.Normalize(message));
+    }
+
+    [Fact]
+    public void NormalizeAcceptsUnknownTypesWithArbitraryObjectPayloads()
+    {
+        WeakAppMetersPolledMessage message = CreateMessage(
+            """[{"type":"future_sensor","name":"Office","payload":{"value":"ok","extra":true}}]""",
+            DateTimeOffset.UtcNow
+        );
+
+        IReadOnlyList<NormalizedReading> reading = WeakAppReadingNormalizer.Normalize(message);
+
+        Assert.Equal("future_sensor", reading[0].Type);
+        Assert.True(reading[0].Payload.GetProperty("extra").GetBoolean());
+    }
+
+    [Fact]
     public void ProcessedEventSerializesPayloadAsAnObject()
     {
         using JsonDocument payloadDocument = JsonDocument.Parse("{\"energy\":123.45}");

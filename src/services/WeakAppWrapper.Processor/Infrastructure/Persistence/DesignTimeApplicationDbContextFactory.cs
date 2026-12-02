@@ -20,9 +20,8 @@ public sealed class DesignTimeApplicationDbContextFactory : IDesignTimeDbContext
         string? connectionString = configuration.GetConnectionString("DefaultConnection");
 
         var optionsBuilder = new DbContextOptionsBuilder<ApplicationDbContext>();
-        optionsBuilder.UseNpgsql(
-            connectionString,
-            npgsql => npgsql.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.GetName().Name)
+        optionsBuilder.UseNpgsql(connectionString, npgsql =>
+            npgsql.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.GetName().Name)
         );
 
         return new ApplicationDbContext(optionsBuilder.Options);

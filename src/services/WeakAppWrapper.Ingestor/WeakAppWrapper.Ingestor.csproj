@@ -14,4 +14,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\shared\WeakAppWrapper.Contracts\WeakAppWrapper.Contracts.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="WeakAppWrapper.Ingestor.Tests" />
+  </ItemGroup>
 </Project>

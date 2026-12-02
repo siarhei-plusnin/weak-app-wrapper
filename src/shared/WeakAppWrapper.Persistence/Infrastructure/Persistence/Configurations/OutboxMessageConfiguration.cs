@@ -35,15 +35,22 @@ public sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outbox
         builder.Property(outboxMessage => outboxMessage.OccurredAt).HasColumnName("occurred_at").IsRequired();
         builder.Property(outboxMessage => outboxMessage.PublishedAt).HasColumnName("published_at");
         builder.Property(outboxMessage => outboxMessage.LastError).HasColumnName("last_error");
+        builder.Property(outboxMessage => outboxMessage.AttemptCount).HasColumnName("attempt_count");
+        builder.Property(outboxMessage => outboxMessage.NextAttemptAt).HasColumnName("next_attempt_at");
 
         builder
             .HasIndex(outboxMessage => new
             {
                 outboxMessage.EventType,
                 outboxMessage.PublishedAt,
+                outboxMessage.NextAttemptAt,
                 outboxMessage.OccurredAt,
             })
             .HasDatabaseName("ix_outbox_messages_pending");
+        builder
+            .HasIndex(outboxMessage => outboxMessage.PublishedAt)
+            .HasDatabaseName("ix_outbox_messages_published_at")
+            .HasFilter("published_at IS NOT NULL");
         builder
             .HasIndex(outboxMessage => outboxMessage.CorrelationId)
             .HasDatabaseName("ix_outbox_messages_correlation_id");

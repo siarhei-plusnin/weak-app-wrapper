@@ -11,6 +11,8 @@ on:
       - Directory.Packages.props
       - .editorconfig
       - .github/workflows/web-api.yml
+      - Caddyfile
+      - docker-compose.yml
 
 permissions:
   contents: read
@@ -51,3 +53,6 @@ jobs:
 
       - name: Build
         run: dotnet build src/services/WeakAppWrapper.WebApi/WeakAppWrapper.WebApi.csproj --configuration Release --no-restore
+
+      - name: Build Docker image
+        run: docker build --file src/services/WeakAppWrapper.WebApi/Dockerfile --tag web-api:ci .

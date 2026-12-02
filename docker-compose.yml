@@ -6,13 +6,24 @@ services:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://:9092,PLAINTEXT_HOST://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    ports:
+      - "29092:29092"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null"]
+      interval: 10s
+      timeout: 30s
+      start_period: 10s
+      retries: 12
     restart: unless-stopped
 
   kafka-ui:
@@ -86,8 +97,11 @@ services:
       Kafka__ClientId: data-ingestor
       Ingestor__PollIntervalSeconds: 30
     depends_on:
-      - weakapp
-      - kafka
+      weakapp:
+        condition: service_started
+      kafka:
+        condition: service_healthy
+    stop_grace_period: 30s
     restart: unless-stopped
 
   data-processor:
@@ -112,9 +126,10 @@ services:
       Outbox__BatchSize: 50
     depends_on:
       kafka:
-        condition: service_started
+        condition: service_healthy
       postgres:
         condition: service_healthy
+    stop_grace_period: 30s
     restart: unless-stopped
 
   web-api:
@@ -124,7 +139,7 @@ services:
     image: web-api:local
     container_name: web-api
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: ${WEBAPI_ENVIRONMENT:-Production}
       ASPNETCORE_HTTP_PORTS: 8080
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: true
       ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=weakapp;Username=weakapp;Password=weakapp;GSS Encryption Mode=Disable"
@@ -161,5 +176,6 @@ services:
 
 volumes:
   postgres_data:
+  kafka_data:
   caddy_data:
   caddy_config:

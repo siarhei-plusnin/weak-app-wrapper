@@ -9,6 +9,8 @@ on:
       - tests/WeakAppWrapper.Ingestor.Tests/**
       - Directory.Build.props
       - Directory.Packages.props
+      - docker-compose.yml
+      - .dockerignore
       - .editorconfig
       - .github/workflows/data-ingestor.yml
 
@@ -40,6 +42,9 @@ jobs:
       - name: Format check
         run: dotnet format src/services/WeakAppWrapper.Ingestor/WeakAppWrapper.Ingestor.csproj --verify-no-changes --no-restore
 
+      - name: Contracts format check
+        run: dotnet format src/shared/WeakAppWrapper.Contracts/WeakAppWrapper.Contracts.csproj --verify-no-changes --no-restore
+
       - name: Test format check
         run: dotnet format tests/WeakAppWrapper.Ingestor.Tests/WeakAppWrapper.Ingestor.Tests.csproj --verify-no-changes --no-restore
 
@@ -51,3 +56,11 @@ jobs:
 
       - name: Test
         run: dotnet test tests/WeakAppWrapper.Ingestor.Tests/WeakAppWrapper.Ingestor.Tests.csproj --configuration Release --no-build --no-restore
+
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+        env:
+          WEAKAPP_API_KEY: ci-test
+
+      - name: Build Docker image
+        run: docker build --file src/services/WeakAppWrapper.Ingestor/Dockerfile --tag data-ingestor:ci .

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using WeakAppWrapper.Persistence.Infrastructure.Persistence;
+using WeakAppWrapper.WebApi.Api;
 using WeakAppWrapper.WebApi.Mappings;
 using WeakAppWrapper.WebApi.Models;
 using WeakAppWrapper.WebApi.Projections;
@@ -14,15 +15,22 @@ public static class AggregationEndpoints
         api.MapGet(
                 "/aggregations/by-location",
                 async (
-                    [AsParameters] ReadingQueryParameters parameters,
+                    [AsParameters] LocationAggregationQueryParameters parameters,
                     ApplicationDbContext db,
+                    TimeProvider timeProvider,
                     CancellationToken cancellationToken
                 ) =>
                 {
+                    ReadingFilter filter = parameters
+                        .ToReadingFilter()
+                        .WithDefaultWindow(timeProvider.GetUtcNow(), ReadingQueryDefaults.DefaultAggregationWindow);
+
                     List<AggregationQueryRow> rows = await db.Apply(
                             new ReadingAggregationSpecification(
-                                parameters.ToReadingFilter(),
-                                ReadingAggregationDimension.Location
+                                filter,
+                                ReadingAggregationDimension.Location,
+                                TimeBucket.Hour,
+                                parameters.ToAggregationLimit()
                             )
                         )
                         .ToListAsync(cancellationToken);
@@ -30,7 +38,7 @@ public static class AggregationEndpoints
                     return Results.Ok(rows.Select(row => row.ToAggregationResponse()).ToArray());
                 }
             )
-            .ValidateWithFluentValidation<ReadingQueryParameters>(ReadingQueryParametersValidator.FilterRuleSet)
+            .ValidateWithFluentValidation<LocationAggregationQueryParameters>()
             .WithName("GetAggregationsByLocation")
             .WithSummary("Aggregate readings by source and location name.")
             .Produces<IReadOnlyList<AggregationResponse>>()
@@ -39,15 +47,22 @@ public static class AggregationEndpoints
         api.MapGet(
                 "/aggregations/by-type",
                 async (
-                    [AsParameters] ReadingQueryParameters parameters,
+                    [AsParameters] TypeAggregationQueryParameters parameters,
                     ApplicationDbContext db,
+                    TimeProvider timeProvider,
                     CancellationToken cancellationToken
                 ) =>
                 {
+                    ReadingFilter filter = parameters
+                        .ToReadingFilter()
+                        .WithDefaultWindow(timeProvider.GetUtcNow(), ReadingQueryDefaults.DefaultAggregationWindow);
+
                     List<AggregationQueryRow> rows = await db.Apply(
                             new ReadingAggregationSpecification(
-                                parameters.ToReadingFilter(),
-                                ReadingAggregationDimension.Type
+                                filter,
+                                ReadingAggregationDimension.Type,
+                                TimeBucket.Hour,
+                                parameters.ToAggregationLimit()
                             )
                         )
                         .ToListAsync(cancellationToken);
@@ -55,7 +70,7 @@ public static class AggregationEndpoints
                     return Results.Ok(rows.Select(row => row.ToAggregationResponse()).ToArray());
                 }
             )
-            .ValidateWithFluentValidation<ReadingQueryParameters>(ReadingQueryParametersValidator.FilterRuleSet)
+            .ValidateWithFluentValidation<TypeAggregationQueryParameters>()
             .WithName("GetAggregationsByType")
             .WithSummary("Aggregate readings by source and meter type.")
             .Produces<IReadOnlyList<AggregationResponse>>()
@@ -64,16 +79,22 @@ public static class AggregationEndpoints
         api.MapGet(
                 "/aggregations/by-time",
                 async (
-                    [AsParameters] ReadingQueryParameters parameters,
+                    [AsParameters] TimeAggregationQueryParameters parameters,
                     ApplicationDbContext db,
+                    TimeProvider timeProvider,
                     CancellationToken cancellationToken
                 ) =>
                 {
+                    ReadingFilter filter = parameters
+                        .ToReadingFilter()
+                        .WithDefaultWindow(timeProvider.GetUtcNow(), ReadingQueryDefaults.DefaultAggregationWindow);
+
                     List<AggregationQueryRow> rows = await db.Apply(
                             new ReadingAggregationSpecification(
-                                parameters.ToReadingFilter(),
+                                filter,
                                 ReadingAggregationDimension.Time,
-                                parameters.ToTimeBucket()
+                                parameters.ToTimeBucket(),
+                                parameters.ToAggregationLimit()
                             )
                         )
                         .ToListAsync(cancellationToken);
@@ -81,12 +102,9 @@ public static class AggregationEndpoints
                     return Results.Ok(rows.Select(row => row.ToAggregationResponse()).ToArray());
                 }
             )
-            .ValidateWithFluentValidation<ReadingQueryParameters>(
-                ReadingQueryParametersValidator.FilterRuleSet,
-                ReadingQueryParametersValidator.TimeBucketRuleSet
-            )
+            .ValidateWithFluentValidation<TimeAggregationQueryParameters>()
             .WithName("GetAggregationsByTime")
-            .WithSummary("Aggregate readings into minute, hour, or day buckets.")
+            .WithSummary("Aggregate readings into bounded minute, hour, or day buckets.")
             .Produces<IReadOnlyList<AggregationResponse>>()
             .ProducesValidationProblem();
 

@@ -25,10 +25,7 @@ public sealed class ReadingConfiguration : IEntityTypeConfiguration<Reading>
         builder.Property(reading => reading.Name).HasColumnName("name").HasMaxLength(200).IsRequired();
         builder.Property(reading => reading.RawRecord).HasColumnName("raw_record").HasColumnType("jsonb").IsRequired();
         builder.Property(reading => reading.CapturedAt).HasColumnName("captured_at").IsRequired();
-        builder
-            .Property(reading => reading.ProcessorReceivedAt)
-            .HasColumnName("processor_received_at")
-            .IsRequired();
+        builder.Property(reading => reading.ProcessorReceivedAt).HasColumnName("processor_received_at").IsRequired();
         builder
             .Property(reading => reading.CreatedAt)
             .HasColumnName("created_at")
@@ -36,7 +33,12 @@ public sealed class ReadingConfiguration : IEntityTypeConfiguration<Reading>
             .IsRequired();
 
         builder
-            .HasIndex(reading => new { reading.Source, reading.SourceMessageId, reading.ItemIndex })
+            .HasIndex(reading => new
+            {
+                reading.Source,
+                reading.SourceMessageId,
+                reading.ItemIndex,
+            })
             .IsUnique()
             .HasDatabaseName(SourceMessageItemUniqueIndex);
         builder.HasIndex(reading => reading.CapturedAt).HasDatabaseName("ix_readings_captured_at");
