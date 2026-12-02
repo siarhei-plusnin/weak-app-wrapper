@@ -17,7 +17,11 @@ localhost {
 		reverse_proxy web-api:8080
 	}
 
-	handle_path /ws/* {
+	handle /health {
+		reverse_proxy notification-service:8080
+	}
+
+	handle /ws* {
 		reverse_proxy notification-service:8080
 	}
 }

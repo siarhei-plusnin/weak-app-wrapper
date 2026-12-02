@@ -80,6 +80,8 @@ services:
       ASPNETCORE_URLS: http://+:8080
     expose:
       - "8080"
+    ports:
+      - "18080:8080"
     restart: unless-stopped
 
   data-ingestor:
@@ -156,8 +158,18 @@ services:
       dockerfile: src/services/notifications/Dockerfile
     image: notification-service:local
     container_name: notification-service
+    environment:
+      HTTP_ADDR: ":8080"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC: readings.processed
+      KAFKA_GROUP_ID: notification-service
+      KAFKA_START_OFFSET: earliest
     expose:
       - "8080"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
 
   reverse-proxy:
     image: caddy:2-alpine
@@ -170,8 +182,10 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
-      - web-api
-      - notification-service
+      web-api:
+        condition: service_started
+      notification-service:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
