@@ -39,18 +39,16 @@ public abstract class Specification<TEntity>
         IsPagingEnabled = true;
     }
 
-    private void AddOrdering<TKey>(
-        Expression<Func<TEntity, TKey>> keySelector,
-        bool descending,
-        bool isPrimary
-    )
+    private void AddOrdering<TKey>(Expression<Func<TEntity, TKey>> keySelector, bool descending, bool isPrimary)
     {
         ArgumentNullException.ThrowIfNull(keySelector);
 
         if (isPrimary == (_orderings.Count > 0))
         {
             throw new InvalidOperationException(
-                isPrimary ? "Only one primary ordering can be applied." : "A secondary ordering requires a primary ordering."
+                isPrimary
+                    ? "Only one primary ordering can be applied."
+                    : "A secondary ordering requires a primary ordering."
             );
         }
 
@@ -66,10 +64,8 @@ internal interface IOrderClause<TEntity>
     IOrderedQueryable<TEntity> ApplyThenBy(IOrderedQueryable<TEntity> query);
 }
 
-internal sealed class OrderClause<TEntity, TKey>(
-    Expression<Func<TEntity, TKey>> keySelector,
-    bool descending
-) : IOrderClause<TEntity>
+internal sealed class OrderClause<TEntity, TKey>(Expression<Func<TEntity, TKey>> keySelector, bool descending)
+    : IOrderClause<TEntity>
     where TEntity : class
 {
     public IOrderedQueryable<TEntity> ApplyOrderBy(IQueryable<TEntity> query) =>

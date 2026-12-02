@@ -2,9 +2,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Testcontainers.PostgreSql;
 using WeakAppWrapper.Persistence.Domain;
@@ -36,27 +34,7 @@ public sealed class PostgresApiFixture : IAsyncLifetime
         Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment(Environments.Development);
-            builder.ConfigureServices(services =>
-            {
-                services.RemoveAll<IDbContextFactory<ApplicationDbContext>>();
-                services.RemoveAll<IDbContextOptionsConfiguration<ApplicationDbContext>>();
-                services.RemoveAll<ApplicationDbContext>();
-                services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
-                services.AddDbContextFactory<ApplicationDbContext>(options =>
-                    options.UseNpgsql(
-                        _postgres.GetConnectionString(),
-                        npgsql =>
-                        {
-                            npgsql.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.GetName().Name!);
-                            npgsql.EnableRetryOnFailure(
-                                maxRetryCount: 5,
-                                maxRetryDelay: TimeSpan.FromSeconds(10),
-                                errorCodesToAdd: null
-                            );
-                        }
-                    )
-                );
-            });
+            builder.UseSetting("ConnectionStrings:DefaultConnection", _postgres.GetConnectionString());
         });
 
         using IServiceScope scope = Factory.Services.CreateScope();
@@ -82,7 +60,13 @@ public sealed class PostgresApiFixture : IAsyncLifetime
 
         Reading[] readings =
         [
-            CreateReading("air-office-1", "air_quality", "Office", "{\"co2\":400,\"pm25\":10,\"humidity\":40}", firstCapture),
+            CreateReading(
+                "air-office-1",
+                "air_quality",
+                "Office",
+                "{\"co2\":400,\"pm25\":10,\"humidity\":40}",
+                firstCapture
+            ),
             CreateReading(
                 "air-office-2",
                 "air_quality",
@@ -98,13 +82,7 @@ public sealed class PostgresApiFixture : IAsyncLifetime
                 firstCapture.AddMinutes(30)
             ),
             CreateReading("energy-office-1", "energy", "Office", "{\"energy\":200.5}", firstCapture.AddMinutes(45)),
-            CreateReading(
-                "motion-office-1",
-                "motion",
-                "Office",
-                "{\"motionDetected\":true}",
-                firstCapture.AddHours(1)
-            ),
+            CreateReading("motion-office-1", "motion", "Office", "{\"motionDetected\":true}", firstCapture.AddHours(1)),
             CreateReading(
                 "motion-garage-1",
                 "motion",
@@ -134,12 +112,14 @@ public sealed class PostgresApiFixture : IAsyncLifetime
     )
     {
         using JsonDocument payload = JsonDocument.Parse(payloadJson);
-        string rawRecord = JsonSerializer.Serialize(new
-        {
-            type,
-            name,
-            payload = payload.RootElement,
-        });
+        string rawRecord = JsonSerializer.Serialize(
+            new
+            {
+                type,
+                name,
+                payload = payload.RootElement,
+            }
+        );
 
         return new Reading
         {

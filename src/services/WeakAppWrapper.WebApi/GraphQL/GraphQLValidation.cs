@@ -1,23 +1,34 @@
-using FluentValidation;
+using System.Text.Json;
 using FluentValidation.Results;
 
 namespace WeakAppWrapper.WebApi.GraphQL;
 
 public static class GraphQLValidation
 {
-    public static async Task ValidateAsync<TRequest>(
-        IValidator<TRequest> validator,
-        TRequest request,
-        CancellationToken cancellationToken
-    )
+    public static void ThrowIfInvalid(ValidationResult result)
     {
-        ValidationResult result = await validator.ValidateAsync(request, cancellationToken);
         if (result.IsValid)
         {
             return;
         }
 
         string message = string.Join(" ", result.Errors.Select(error => error.ErrorMessage));
-        throw new GraphQLException(ErrorBuilder.New().SetMessage(message).SetCode("BAD_USER_INPUT").Build());
+        JsonElement validationErrors = JsonSerializer.SerializeToElement(
+            result.Errors.Select(error => new
+            {
+                propertyName = error.PropertyName,
+                errorCode = error.ErrorCode,
+                message = error.ErrorMessage,
+            })
+        );
+
+        throw new GraphQLException(
+            ErrorBuilder
+                .New()
+                .SetMessage(message)
+                .SetCode("BAD_USER_INPUT")
+                .SetExtension("validationErrors", validationErrors)
+                .Build()
+        );
     }
 }

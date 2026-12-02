@@ -7,6 +7,21 @@ public sealed class ReadingFilterValidator : AbstractValidator<ReadingFilter>
 {
     public ReadingFilterValidator()
     {
+        RuleFor(filter => filter.MetricKey)
+            .Must(metricKey => metricKey is null || MetricCatalog.TryGetDefinition(metricKey.Value, out _))
+            .WithMessage("Unknown metric key.")
+            .OverridePropertyName("metricKey");
+
+        RuleFor(filter => filter)
+            .Must(filter =>
+                filter.MetricKey is not MetricKey metricKey
+                || string.IsNullOrWhiteSpace(filter.Type)
+                || !MetricCatalog.TryGetDefinition(metricKey, out MetricDefinition definition)
+                || definition.ReadingType == filter.Type
+            )
+            .WithMessage("The meter type must match the selected metric key.")
+            .OverridePropertyName("type");
+
         RuleFor(filter => filter.To)
             .Must((filter, to) => to is null || filter.From is null || filter.From <= to)
             .WithMessage("The 'to' timestamp must be greater than or equal to 'from'.")
@@ -48,6 +63,6 @@ public sealed class ReadingFilterValidator : AbstractValidator<ReadingFilter>
 
     private static bool IsNumericMetric(MetricKey? metricKey) =>
         metricKey is MetricKey value
-        && Enum.IsDefined(value)
-        && MetricCatalog.GetDefinition(value).ValueKind == MetricValueKind.Numeric;
+        && MetricCatalog.TryGetDefinition(value, out MetricDefinition definition)
+        && definition.ValueKind == MetricValueKind.Numeric;
 }

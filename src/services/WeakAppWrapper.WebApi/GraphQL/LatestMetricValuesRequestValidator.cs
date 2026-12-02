@@ -24,11 +24,16 @@ public sealed class LatestMetricValuesRequestValidator : AbstractValidator<Lates
                     ReadingFilter effectiveFilter = request.Filter with { MetricKey = request.MetricKey };
 
                     ValidationResult result = await filterValidator.ValidateAsync(effectiveFilter, cancellationToken);
-                    foreach (ValidationFailure? failure in result.Errors)
+                    foreach (ValidationFailure failure in result.Errors)
                     {
                         context.AddFailure(failure.PropertyName, failure.ErrorMessage);
                     }
                 }
             );
+
+        RuleFor(request => request.Limit)
+            .InclusiveBetween(1, ReadingQueryRequest.MaximumLatestLimit)
+            .WithMessage($"Limit must be between 1 and {ReadingQueryRequest.MaximumLatestLimit}.")
+            .OverridePropertyName("limit");
     }
 }

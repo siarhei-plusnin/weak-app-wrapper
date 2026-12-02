@@ -69,25 +69,23 @@ public sealed class ReadingPageSpecification : Specification<Reading>
                 ApplyThenByDescending(reading => reading.Id);
                 break;
             default:
-                throw new ArgumentOutOfRangeException(
-                    nameof(field),
-                    field,
-                    "Unsupported reading sort specification."
-                );
+                throw new ArgumentOutOfRangeException(nameof(field), field, "Unsupported reading sort specification.");
         }
     }
 }
 
 public sealed class LatestReadingsSpecification : Specification<Reading>
 {
-    public LatestReadingsSpecification(ReadingFilter filter)
+    public LatestReadingsSpecification(ReadingFilter filter, int limit)
     {
         ArgumentNullException.ThrowIfNull(filter);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
 
         Filter = filter;
         Criteria = ReadingFilterCriteria.Create(filter);
         ApplyOrderByDescending(reading => reading.CapturedAt);
         ApplyThenByDescending(reading => reading.Id);
+        ApplyPaging(0, limit);
     }
 
     public ReadingFilter Filter { get; }
@@ -96,7 +94,8 @@ public sealed class LatestReadingsSpecification : Specification<Reading>
 public sealed record ReadingAggregationSpecification(
     ReadingFilter Filter,
     ReadingAggregationDimension Dimension,
-    TimeBucket Bucket = TimeBucket.Hour
+    TimeBucket Bucket = TimeBucket.Hour,
+    int Limit = ReadingQueryRequest.DefaultAggregationLimit
 );
 
 public enum ReadingAggregationDimension

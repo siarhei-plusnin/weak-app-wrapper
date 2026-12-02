@@ -5,10 +5,7 @@ namespace WeakAppWrapper.WebApi.Api;
 
 public static class FluentValidationEndpointFilter
 {
-    public static RouteHandlerBuilder ValidateWithFluentValidation<TRequest>(
-        this RouteHandlerBuilder builder,
-        params string[] ruleSets
-    )
+    public static RouteHandlerBuilder ValidateWithFluentValidation<TRequest>(this RouteHandlerBuilder builder)
         where TRequest : class =>
         builder.AddEndpointFilter(
             async (context, next) =>
@@ -24,7 +21,6 @@ public static class FluentValidationEndpointFilter
                 >();
                 ValidationResult validation = await validator.ValidateAsync(
                     request,
-                    options => options.IncludeRuleSets(ruleSets),
                     context.HttpContext.RequestAborted
                 );
 

@@ -4,6 +4,13 @@ namespace WeakAppWrapper.WebApi.Api;
 
 public static class ReadingQueryParser
 {
+    public static IReadOnlyList<string> AcceptedSortFields { get; } =
+    ["capturedAt", "captured_at", "name", "type", "source"];
+
+    public static IReadOnlyList<string> AcceptedSortDirections { get; } = ["asc", "desc"];
+
+    public static IReadOnlyList<string> AcceptedTimeBuckets { get; } = ["minute", "hour", "day"];
+
     public static bool TryParseSortField(string? value, out ReadingSortField sortField)
     {
         if (string.IsNullOrWhiteSpace(value))

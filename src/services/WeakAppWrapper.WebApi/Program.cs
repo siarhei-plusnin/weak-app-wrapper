@@ -8,30 +8,41 @@ using WeakAppWrapper.WebApi.Infrastructure;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddSchemaTransformer<ReadingQuerySchemaTransformer>();
+});
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
-string connectionString =
-    builder.Configuration.GetConnectionString("DefaultConnection")
+string connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string is required");
 
 builder.Services.AddWeakAppPersistence(connectionString);
-builder.Services.AddValidatorsFromAssemblyContaining<ReadingQueryParametersValidator>();
+builder.Services.AddValidatorsFromAssemblyContaining<ReadingFilterValidator>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder
     .Services.AddGraphQLServer()
     .ModifyRequestOptions(options => options.IncludeExceptionDetails = builder.Environment.IsDevelopment())
+    .AddCostAnalyzer()
+    .ModifyCostOptions(options =>
+    {
+        options.EnforceCostLimits = true;
+        options.SkipAnalyzer = false;
+        options.ApplyCostDefaults = true;
+        options.DefaultResolverCost = 1;
+        options.MaxFieldCost = 200;
+        options.MaxTypeCost = 10_000;
+    })
+    .AddErrorFilter<GraphQLErrorFilter>()
     .AddQueryType<ReadingQuery>()
     .AddTypeExtension<AggregationQuery>()
     .AddType<ReadingGraphType>()
-    .AddType<ReadingPageGraphType>()
     .AddType<ReadingPayloadUnionType>()
     .AddType<AirQualityPayloadType>()
     .AddType<EnergyPayloadType>()
     .AddType<MotionPayloadType>()
     .AddType<UnknownPayloadType>()
-    .AddType<AggregationGraphType>()
-    .AddType<LatestMetricValueGraphType>()
     .AddType<MetricKeyType>()
     .AddType<ReadingSortFieldType>()
     .AddType<ReadingSortDirectionType>()

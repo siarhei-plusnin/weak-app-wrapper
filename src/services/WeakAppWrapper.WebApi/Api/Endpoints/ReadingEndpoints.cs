@@ -35,10 +35,7 @@ public static class ReadingEndpoints
                     return Results.Ok(new ReadingPageResponse(items, totalCount, request.Page, request.PageSize));
                 }
             )
-            .ValidateWithFluentValidation<ReadingQueryParameters>(
-                ReadingQueryParametersValidator.FilterRuleSet,
-                ReadingQueryParametersValidator.ReadingsRuleSet
-            )
+            .ValidateWithFluentValidation<ReadingQueryParameters>()
             .WithName("GetReadings")
             .WithSummary("Get a filtered, sorted page of readings.")
             .Produces<ReadingPageResponse>()
@@ -47,20 +44,20 @@ public static class ReadingEndpoints
         api.MapGet(
                 "/readings/latest",
                 async (
-                    [AsParameters] ReadingQueryParameters parameters,
+                    [AsParameters] LatestReadingQueryParameters parameters,
                     ApplicationDbContext db,
                     CancellationToken cancellationToken
                 ) =>
                 {
                     List<ReadingProjection> rows = await db.Apply(
-                            new LatestReadingsSpecification(parameters.ToReadingFilter())
+                            new LatestReadingsSpecification(parameters.ToReadingFilter(), parameters.ToLatestLimit())
                         )
                         .ToListAsync(cancellationToken);
 
                     return Results.Ok(rows.Select(row => row.ToReadingResponse()).ToArray());
                 }
             )
-            .ValidateWithFluentValidation<ReadingQueryParameters>(ReadingQueryParametersValidator.FilterRuleSet)
+            .ValidateWithFluentValidation<LatestReadingQueryParameters>()
             .WithName("GetLatestReadings")
             .WithSummary("Get the latest reading for each source, location name, and type.")
             .Produces<IReadOnlyList<ReadingResponse>>()

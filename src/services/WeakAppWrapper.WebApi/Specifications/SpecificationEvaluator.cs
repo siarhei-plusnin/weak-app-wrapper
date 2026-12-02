@@ -25,9 +25,7 @@ public static class SpecificationEvaluator
         IOrderedQueryable<TEntity>? orderedQuery = null;
         foreach (IOrderClause<TEntity> ordering in specification.Orderings)
         {
-            orderedQuery = orderedQuery is null
-                ? ordering.ApplyOrderBy(query)
-                : ordering.ApplyThenBy(orderedQuery);
+            orderedQuery = orderedQuery is null ? ordering.ApplyOrderBy(query) : ordering.ApplyThenBy(orderedQuery);
         }
 
         query = orderedQuery ?? query;

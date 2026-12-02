@@ -1,4 +1,5 @@
 using FluentValidation;
+using HotChocolate.CostAnalysis.Types;
 using Microsoft.EntityFrameworkCore;
 using WeakAppWrapper.Persistence.Infrastructure.Persistence;
 using WeakAppWrapper.WebApi.GraphQL.Mappers;
@@ -12,11 +13,12 @@ namespace WeakAppWrapper.WebApi.GraphQL;
 
 public sealed class ReadingQuery(
     IDbContextFactory<ApplicationDbContext> contextFactory,
-    IValidator<ReadingFilter> filterValidator,
     IValidator<ReadingQueryRequest> queryRequestValidator,
+    IValidator<LatestReadingsRequest> latestReadingsRequestValidator,
     IValidator<LatestMetricValuesRequest> latestMetricValuesRequestValidator
 )
 {
+    [Cost(10)]
     public async Task<ReadingPageGraph> GetReadingsAsync(
         ReadingFilterInput? filter,
         int page = 1,
@@ -33,7 +35,7 @@ public sealed class ReadingQuery(
             sortBy,
             sortDirection
         );
-        await GraphQLValidation.ValidateAsync(queryRequestValidator, request, cancellationToken);
+        GraphQLValidation.ThrowIfInvalid(await queryRequestValidator.ValidateAsync(request, cancellationToken));
 
         ReadingPageSpecification pageSpecification = new(
             request.Filter,
@@ -51,32 +53,40 @@ public sealed class ReadingQuery(
         return new ReadingPageResponse(items, totalCount, request.Page, request.PageSize).ToGraphPage();
     }
 
+    [Cost(20)]
     public async Task<IReadOnlyList<GraphReading>> GetLatestReadingsAsync(
         ReadingFilterInput? filter,
+        int limit = ReadingQueryRequest.DefaultLatestLimit,
         CancellationToken cancellationToken = default
     )
     {
-        ReadingFilter readingFilter = filter?.ToReadingFilter() ?? ReadingFilter.Empty;
-        await GraphQLValidation.ValidateAsync(filterValidator, readingFilter, cancellationToken);
-        await using ApplicationDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        LatestReadingsRequest request = new(filter?.ToReadingFilter() ?? ReadingFilter.Empty, limit);
+        GraphQLValidation.ThrowIfInvalid(
+            await latestReadingsRequestValidator.ValidateAsync(request, cancellationToken)
+        );
 
-        List<ReadingProjection> rows = await db.Apply(new LatestReadingsSpecification(readingFilter))
+        await using ApplicationDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        List<ReadingProjection> rows = await db.Apply(new LatestReadingsSpecification(request.Filter, request.Limit))
             .ToListAsync(cancellationToken);
         return rows.Select(row => row.ToReadingResponse().ToGraphReading()).ToArray();
     }
 
+    [Cost(20)]
     public async Task<IReadOnlyList<LatestMetricValueResponse>> GetLatestValuesAsync(
         MetricKey metricKey,
         ReadingFilterInput? filter,
+        int limit = ReadingQueryRequest.DefaultLatestLimit,
         CancellationToken cancellationToken = default
     )
     {
-        LatestMetricValuesRequest request = new(metricKey, filter?.ToReadingFilter() ?? ReadingFilter.Empty);
-        await GraphQLValidation.ValidateAsync(latestMetricValuesRequestValidator, request, cancellationToken);
+        LatestMetricValuesRequest request = new(metricKey, filter?.ToReadingFilter() ?? ReadingFilter.Empty, limit);
+        GraphQLValidation.ThrowIfInvalid(
+            await latestMetricValuesRequestValidator.ValidateAsync(request, cancellationToken)
+        );
+
         ReadingFilter readingFilter = request.Filter with { MetricKey = metricKey };
         await using ApplicationDbContext db = await contextFactory.CreateDbContextAsync(cancellationToken);
-
-        List<ReadingProjection> rows = await db.Apply(new LatestReadingsSpecification(readingFilter))
+        List<ReadingProjection> rows = await db.Apply(new LatestReadingsSpecification(readingFilter, request.Limit))
             .ToListAsync(cancellationToken);
         MetricDefinition definition = MetricCatalog.GetDefinition(metricKey);
         return rows.Select(row => row.ToReadingResponse().ToLatestMetricValue(definition)).ToArray();

@@ -15,9 +15,4 @@ public sealed record ReadingResponse(
     public string LocationName => Name;
 }
 
-public sealed record ReadingPageResponse(
-    IReadOnlyList<ReadingResponse> Items,
-    long TotalCount,
-    int Page,
-    int PageSize
-);
+public sealed record ReadingPageResponse(IReadOnlyList<ReadingResponse> Items, long TotalCount, int Page, int PageSize);
