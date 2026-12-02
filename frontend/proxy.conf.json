@@ -1,0 +1,16 @@
+{
+  "/graphql": {
+    "target": "https://localhost",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/ws": {
+    "target": "https://localhost",
+    "secure": false,
+    "ws": true,
+    "changeOrigin": true,
+    "headers": {
+      "Origin": "https://localhost"
+    }
+  }
+}

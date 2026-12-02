@@ -1,0 +1,535 @@
+<div class="app-frame">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/dashboard" aria-label="WeakApp dashboard home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <path d="M5 22.5 12.1 9l5.3 10 3.8-6.3L27 22.5H5Z" />
+          <circle cx="23.5" cy="8" r="2.5" />
+        </svg>
+      </span>
+      <span>
+        <strong>weakapp</strong>
+        <small>ENVIRONMENT MONITOR</small>
+      </span>
+    </a>
+
+    <div class="sidebar-section-label">WORKSPACE</div>
+    <nav class="primary-nav" aria-label="Main navigation">
+      <a class="nav-link active" routerLink="/dashboard" aria-current="page" aria-label="Overview">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+          <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+          <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+          <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+        </svg>
+        <span>Overview</span>
+        <span class="nav-current-dot"></span>
+      </a>
+      <a
+        class="nav-link"
+        routerLink="."
+        fragment="recent-readings"
+        queryParamsHandling="preserve"
+        aria-label="Recent activity"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 12h3l2.2-5 4.1 10 2.3-5H20" />
+        </svg>
+        <span>Activity</span>
+      </a>
+      <a
+        class="nav-link"
+        routerLink="."
+        fragment="location-summary"
+        queryParamsHandling="preserve"
+        aria-label="Location summary"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M19.5 10c0 5.2-7.5 11-7.5 11S4.5 15.2 4.5 10a7.5 7.5 0 1 1 15 0Z" />
+          <circle cx="12" cy="10" r="2.4" />
+        </svg>
+        <span>Locations</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-spacer"></div>
+
+    <section class="system-card" aria-label="System status">
+      <span class="system-card-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 3.5 20 7v5.2c0 4.2-3.4 7.2-8 8.8-4.6-1.6-8-4.6-8-8.8V7l8-3.5Z" />
+          <path d="m8.7 12.3 2.1 2.1 4.6-4.7" />
+        </svg>
+      </span>
+      <div>
+        <strong>System status</strong>
+        <span>{{
+          connectionLabel() === 'Live' ? 'Live monitoring enabled' : 'Waiting for updates'
+        }}</span>
+      </div>
+      <span
+        class="system-indicator"
+        [class.system-indicator--offline]="store.connectionStatus() !== 'connected'"
+        [attr.aria-label]="connectionLabel()"
+      ></span>
+    </section>
+
+    <div class="sidebar-footer">
+      <span class="avatar" aria-hidden="true">W</span>
+      <span class="footer-identity">
+        <strong>WeakApp</strong>
+        <small>Local workspace</small>
+      </span>
+      <span class="footer-version">v1.0</span>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="breadcrumb">
+        <span>Workspace</span>
+        <span class="breadcrumb-divider">/</span>
+        <strong>Overview</strong>
+      </div>
+
+      <div class="topbar-actions flex items-center gap-3">
+        <span
+          class="connection-pill"
+          [class.connection-pill--connected]="store.connectionStatus() === 'connected'"
+          [class.connection-pill--pending]="
+            store.connectionStatus() === 'connecting' || store.connectionStatus() === 'reconnecting'
+          "
+          role="status"
+          aria-live="polite"
+        >
+          <span class="connection-dot"></span>
+          {{ connectionLabel() }}
+        </span>
+        <button
+          class="refresh-button"
+          type="button"
+          (click)="retry()"
+          aria-label="Refresh dashboard"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 11a8 8 0 0 0-14.7-3L4 10" />
+            <path d="M4 5v5h5" />
+            <path d="M4 13a8 8 0 0 0 14.7 3L20 14" />
+            <path d="M20 19v-5h-5" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="dashboard-content" [attr.aria-busy]="store.loading()">
+      <section class="page-heading">
+        <div>
+          <div class="section-kicker">
+            <span class="kicker-line"></span>
+            SENSOR INTELLIGENCE
+          </div>
+          <h1>Environment overview</h1>
+          <p>Understand what’s happening across your spaces, right now.</p>
+        </div>
+        <div class="updated-at">
+          <span class="updated-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M12 7v5l3.2 1.8" />
+            </svg>
+          </span>
+          <span
+            >Updated <strong>{{ lastUpdated() }}</strong></span
+          >
+        </div>
+      </section>
+
+      <section class="filter-panel" aria-label="Dashboard filters">
+        <div class="filter-heading">
+          <span class="filter-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 6h16M7 12h10m-7 6h4" />
+              <circle cx="8" cy="6" r="1.7" />
+              <circle cx="15" cy="12" r="1.7" />
+              <circle cx="12" cy="18" r="1.7" />
+            </svg>
+          </span>
+          <div>
+            <strong>Refine your view</strong>
+            <span>Location, sensor type, metric, and time range update immediately</span>
+          </div>
+        </div>
+
+        <div class="filter-controls grid items-end gap-3">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-select">
+            <mat-label>Location</mat-label>
+            <mat-select [value]="location()" (selectionChange)="onLocationChange($event.value)">
+              <mat-option value="">All locations</mat-option>
+              @for (locationName of availableLocations(); track locationName) {
+                <mat-option [value]="locationName">{{ locationName }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-select">
+            <mat-label>Sensor type</mat-label>
+            <mat-select [value]="sensorType()" (selectionChange)="onSensorTypeChange($event.value)">
+              @for (type of sensorTypes; track type.value) {
+                <mat-option [value]="type.value">{{ type.label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field
+            appearance="outline"
+            subscriptSizing="dynamic"
+            class="filter-select metric-select"
+          >
+            <mat-label>Metric</mat-label>
+            <mat-select [value]="metric()" (selectionChange)="onMetricChange($event.value)">
+              @for (option of availableMetrics(); track option.key) {
+                <mat-option [value]="option.key">{{ option.label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+        <div class="time-range-row">
+          <span class="range-label">TIME RANGE</span>
+          <div class="range-options" role="group" aria-label="Choose time range">
+            @for (range of timeRanges; track range.value) {
+              <button
+                type="button"
+                class="range-option"
+                [class.range-option--active]="timeRange() === range.value"
+                [attr.aria-pressed]="timeRange() === range.value"
+                (click)="onTimeRangeChange(range.value)"
+              >
+                {{ range.label }}
+              </button>
+            }
+          </div>
+          <button class="reset-button" type="button" (click)="resetFilters()">Reset filters</button>
+        </div>
+      </section>
+
+      @if (store.error()) {
+        <section class="error-banner" role="alert">
+          <span class="error-mark" aria-hidden="true">!</span>
+          <div>
+            <strong>We couldn’t refresh your dashboard</strong>
+            <p>{{ store.error() }}</p>
+          </div>
+          <button mat-button type="button" (click)="retry()">Try again</button>
+        </section>
+      }
+
+      <section
+        class="stats-grid grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4"
+        aria-label="Key metrics"
+      >
+        <article class="stat-card stat-card--primary">
+          <div class="stat-topline">
+            <span class="stat-label">{{ primaryStat().label }}</span>
+            <span class="stat-icon stat-icon--green" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M3.5 13h4l2.5-7 4 12 2.5-7h4" />
+              </svg>
+            </span>
+          </div>
+          <strong class="stat-value">{{ primaryStat().value }}</strong>
+          <span class="stat-helper">{{ primaryStat().helper }}</span>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-topline">
+            <span class="stat-label">Reporting locations</span>
+            <span class="stat-icon stat-icon--blue" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M19.5 10c0 5.2-7.5 11-7.5 11S4.5 15.2 4.5 10a7.5 7.5 0 1 1 15 0Z" />
+                <circle cx="12" cy="10" r="2.4" />
+              </svg>
+            </span>
+          </div>
+          <strong class="stat-value">{{ reportingLocations() }}</strong>
+          <span class="stat-helper">with a recent {{ selectedMetric().label }} reading</span>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-topline">
+            <span class="stat-label">Poll snapshots in range</span>
+            <span class="stat-icon stat-icon--amber" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M5 4.5h14v15H5z" />
+                <path d="M8 9h8M8 12.5h8M8 16h4" />
+              </svg>
+            </span>
+          </div>
+          <strong class="stat-value">{{ store.totalCount().toLocaleString() }}</strong>
+          <span class="stat-helper">matching your current filters</span>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-topline">
+            <span class="stat-label">Live connection</span>
+            <span class="stat-icon stat-icon--violet" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M8.5 15.5a5 5 0 0 1 0-7m7 0a5 5 0 0 1 0 7M5.7 18.3a9 9 0 0 1 0-12.6m12.6 0a9 9 0 0 1 0 12.6"
+                />
+                <circle cx="12" cy="12" r="1.5" />
+              </svg>
+            </span>
+          </div>
+          <strong class="stat-value stat-value--status">{{ connectionLabel() }}</strong>
+          <span class="stat-helper">real-time reading stream</span>
+        </article>
+      </section>
+
+      @if (store.loading()) {
+        <div class="loading-status" role="status" aria-live="polite">
+          <span class="loading-spinner"></span>
+          Refreshing readings and aggregations…
+        </div>
+      }
+
+      <section class="overview-grid grid grid-cols-1 gap-3 xl:grid-cols-2">
+        <article class="panel trend-panel">
+          <header class="panel-heading">
+            <div>
+              <span class="panel-eyebrow">TREND ANALYSIS</span>
+              <h2>{{ selectedMetric().label }} over time</h2>
+              <p>Hourly or daily snapshot averages for the selected range</p>
+            </div>
+            <span class="chart-legend">
+              <span class="legend-swatch"></span>
+              {{
+                store.filters().metric === 'MOTION_DETECTED' ? 'Detection rate' : 'Average reading'
+              }}
+            </span>
+          </header>
+
+          <div class="chart-frame">
+            <app-metric-chart
+              [aggregations]="store.byTime()"
+              [metric]="store.filters().metric"
+              [range]="store.filters().range"
+            />
+            @if (!store.loading() && store.byTime().length === 0) {
+              <div class="chart-empty">
+                <span class="empty-chart-icon" aria-hidden="true">⌁</span>
+                <strong>No trend data yet</strong>
+                <span>Try a different location or time range.</span>
+              </div>
+            }
+          </div>
+
+          <footer class="chart-footer">
+            <span>{{ trendBucketCount() }} time buckets</span>
+            <span>Source: WeakApp readings</span>
+          </footer>
+        </article>
+
+        <article class="panel latest-panel">
+          <header class="panel-heading">
+            <div>
+              <span class="panel-eyebrow">LATEST VALUES</span>
+              <h2>By location</h2>
+              <p>Most recent {{ selectedMetric().label }} readings</p>
+            </div>
+            <span class="latest-count">{{ store.latestValues().length }} source locations</span>
+          </header>
+
+          @if (latestValues().length > 0) {
+            <div class="latest-list">
+              @for (value of latestValues(); track value.readingId) {
+                <article class="latest-row">
+                  <span
+                    class="location-avatar"
+                    [class]="'location-avatar location-avatar--' + ($index % 4)"
+                  >
+                    {{ value.locationName.slice(0, 1).toUpperCase() }}
+                  </span>
+                  <div class="latest-location">
+                    <strong>{{ value.locationName }}</strong>
+                    <span>{{ readingTypeLabel(value.type) }} · {{ value.source }}</span>
+                  </div>
+                  <div class="latest-reading">
+                    <strong>{{ formatValue(value.numericValue ?? value.booleanValue) }}</strong>
+                    <span>{{ value.capturedAt | date: 'shortTime' }}</span>
+                  </div>
+                </article>
+              }
+            </div>
+          } @else {
+            <div class="panel-empty">
+              <span class="empty-symbol" aria-hidden="true">◌</span>
+              <strong>No latest values</strong>
+              <span>Readings will appear when matching data is available.</span>
+            </div>
+          }
+        </article>
+      </section>
+
+      <section class="aggregation-grid grid grid-cols-1 gap-3 xl:grid-cols-2">
+        <article class="panel aggregation-panel" id="location-summary">
+          <header class="panel-heading">
+            <div>
+              <span class="panel-eyebrow">LOCATION BREAKDOWN</span>
+              <h2>Readings by location</h2>
+              <p>
+                Average {{ selectedMetric().label }} across the selected range; bar length shows
+                observation count
+              </p>
+            </div>
+            <span class="panel-heading-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M19.5 10c0 5.2-7.5 11-7.5 11S4.5 15.2 4.5 10a7.5 7.5 0 1 1 15 0Z" />
+                <circle cx="12" cy="10" r="2.4" />
+              </svg>
+            </span>
+          </header>
+
+          @if (locationAggregations().length > 0) {
+            <div class="location-bars">
+              @for (
+                aggregation of locationAggregations();
+                track aggregation.source + aggregation.name
+              ) {
+                <div class="location-bar-row">
+                  <div class="bar-label">
+                    <strong>{{ aggregation.name || 'Unknown location' }}</strong>
+                    <span>{{ aggregation.count }} observations · {{ aggregation.source }}</span>
+                  </div>
+                  <div class="bar-track" aria-hidden="true">
+                    <span [style.width.%]="locationBarWidth(aggregation)"></span>
+                  </div>
+                  <strong class="bar-value">{{ aggregationValue(aggregation) }}</strong>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="panel-empty panel-empty--compact">
+              <strong>No location aggregates</strong>
+              <span>Matching readings will be grouped here.</span>
+            </div>
+          }
+        </article>
+
+        <article class="panel aggregation-panel type-panel">
+          <header class="panel-heading">
+            <div>
+              <span class="panel-eyebrow">SENSOR BREAKDOWN</span>
+              <h2>Readings by type</h2>
+              <p>Observation totals and averages grouped by source and sensor type</p>
+            </div>
+            <span class="panel-heading-icon panel-heading-icon--blue" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M4 19.5V11m8 8.5V4.5m8 15v-6" />
+                <path d="M2.5 19.5h19" />
+              </svg>
+            </span>
+          </header>
+
+          @if (typeAggregations().length > 0) {
+            <div class="type-list">
+              @for (
+                aggregation of typeAggregations();
+                track aggregation.source + aggregation.type
+              ) {
+                <div class="type-row">
+                  <span
+                    class="type-indicator"
+                    [class]="'type-indicator type-indicator--' + aggregation.type"
+                  ></span>
+                  <div class="type-description">
+                    <strong>{{ readingTypeLabel(aggregation.type || '') }}</strong>
+                    <span>{{ aggregation.count }} observations · {{ aggregation.source }}</span>
+                  </div>
+                  <strong class="type-value">{{ aggregationValue(aggregation) }}</strong>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="panel-empty panel-empty--compact">
+              <strong>No sensor aggregates</strong>
+              <span>Matching readings will be grouped here.</span>
+            </div>
+          }
+        </article>
+      </section>
+
+      <section class="panel activity-panel" id="recent-readings">
+        <header class="panel-heading activity-heading">
+          <div>
+            <span class="panel-eyebrow">LIVE ACTIVITY</span>
+            <h2>Recent readings</h2>
+            <p>Latest matching poll snapshots, updated in real time</p>
+          </div>
+          <span
+            class="activity-live-badge"
+            [class.activity-live-badge--offline]="store.connectionStatus() !== 'connected'"
+          >
+            <span class="activity-live-dot"></span>
+            {{ store.connectionStatus() === 'connected' ? 'LIVE' : 'SYNC' }}
+          </span>
+        </header>
+
+        @if (recentReadings().length > 0) {
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Recent readings table">
+            <table>
+              <caption class="visually-hidden">
+                Recent sensor poll snapshots
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">LOCATION</th>
+                  <th scope="col">SENSOR TYPE</th>
+                  <th scope="col">{{ selectedMetric().label }}</th>
+                  <th scope="col">SOURCE</th>
+                  <th scope="col">CAPTURED</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (reading of recentReadings(); track reading.id) {
+                  <tr>
+                    <td>
+                      <span class="table-location">
+                        <span class="table-location-dot"></span>
+                        {{ reading.locationName }}
+                      </span>
+                    </td>
+                    <td>
+                      <span class="sensor-type-tag">{{ readingTypeLabel(reading.type) }}</span>
+                    </td>
+                    <td class="table-value">{{ readingValue(reading) }}</td>
+                    <td class="source-cell">{{ reading.source }}</td>
+                    <td class="time-cell">
+                      {{ reading.capturedAt | date: 'MMM d, y · h:mm:ss a' }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="activity-empty">
+            @if (store.loading()) {
+              <span class="loading-spinner"></span>
+              <span>Loading recent readings…</span>
+            } @else {
+              <strong>No readings found for these filters.</strong>
+              <span>Adjust the location or time range to see more activity.</span>
+            }
+          </div>
+        }
+      </section>
+
+      <footer class="page-footer">
+        <span>WeakApp environment monitor</span>
+        <span class="footer-separator"></span>
+        <span>Data refreshes automatically when new readings arrive</span>
+      </footer>
+    </main>
+  </div>
+</div>

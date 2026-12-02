@@ -1,0 +1,76 @@
+name: CI - Frontend
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - frontend/**
+      - src/services/WeakAppWrapper.WebApi/GraphQL/**
+      - src/services/WeakAppWrapper.WebApi/Models/**
+      - src/services/WeakAppWrapper.WebApi/Specifications/**
+      - src/services/WeakAppWrapper.WebApi/Program.cs
+      - src/services/notifications/**
+      - src/shared/WeakAppWrapper.Contracts/**
+      - Directory.Packages.props
+      - Caddyfile
+      - docker-compose.yml
+      - .editorconfig
+      - .gitignore
+      - .github/workflows/frontend.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Lint, test, build, and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose configuration
+        run: WEAKAPP_API_KEY=ci docker compose config --quiet
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Validate GraphQL contract and regenerate types
+        working-directory: frontend
+        run: npm run codegen
+
+      - name: Verify generated GraphQL types are current
+        run: git diff --exit-code -- frontend/src/app/dashboard/generated/graphql.ts
+
+      - name: Check formatting
+        working-directory: frontend
+        run: npm run format:check
+
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Unit tests
+        working-directory: frontend
+        run: npm test
+
+      - name: Production build
+        working-directory: frontend
+        run: npm run build
+
+      - name: Build Docker image
+        run: docker build --file frontend/Dockerfile --tag weak-app-dashboard:ci frontend
