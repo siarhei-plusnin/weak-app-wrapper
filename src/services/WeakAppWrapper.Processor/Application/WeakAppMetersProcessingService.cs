@@ -41,14 +41,14 @@ public sealed class WeakAppMetersProcessingService(
 
         string sourceMessageId = normalizedReadings[0].SourceMessageId;
         string source = normalizedReadings[0].Source;
-        HashSet<int> existingItemIndexes = await dbContext
+        Dictionary<int, string> existingRecords = await dbContext
             .Readings.Where(reading => reading.Source == source && reading.SourceMessageId == sourceMessageId)
-            .Select(reading => reading.ItemIndex)
-            .ToHashSetAsync(cancellationToken);
+            .Select(reading => new { reading.ItemIndex, reading.RawRecord })
+            .ToDictionaryAsync(reading => reading.ItemIndex, reading => reading.RawRecord, cancellationToken);
 
-        if (existingItemIndexes.Count > 0)
+        if (existingRecords.Count > 0)
         {
-            if (normalizedReadings.All(reading => existingItemIndexes.Contains(reading.ItemIndex)))
+            if (IsExactReplay(normalizedReadings, existingRecords))
             {
                 logger.SkippedDuplicateWeakAppMetersMessage(message.MessageId, normalizedReadings.Count);
                 return;
@@ -56,7 +56,7 @@ public sealed class WeakAppMetersProcessingService(
 
             await PublishRawMessageToDeadLetterAsync(
                 message,
-                new WeakAppPayloadException("WeakApp reused a message ID with a different item set"),
+                new WeakAppPayloadException("WeakApp reused a message ID with a different item set or content"),
                 cancellationToken
             );
             return;
@@ -120,12 +120,12 @@ public sealed class WeakAppMetersProcessingService(
         catch (DbUpdateException exception) when (IsDuplicateSourceMessageItem(exception))
         {
             dbContext.ChangeTracker.Clear();
-            HashSet<int> persistedItemIndexes = await dbContext
+            Dictionary<int, string> persistedRecords = await dbContext
                 .Readings.Where(reading => reading.Source == source && reading.SourceMessageId == sourceMessageId)
-                .Select(reading => reading.ItemIndex)
-                .ToHashSetAsync(cancellationToken);
+                .Select(reading => new { reading.ItemIndex, reading.RawRecord })
+                .ToDictionaryAsync(reading => reading.ItemIndex, reading => reading.RawRecord, cancellationToken);
 
-            if (normalizedReadings.All(reading => persistedItemIndexes.Contains(reading.ItemIndex)))
+            if (IsExactReplay(normalizedReadings, persistedRecords))
             {
                 logger.SkippedDuplicateWeakAppMetersMessage(message.MessageId, normalizedReadings.Count);
                 return;
@@ -133,13 +133,26 @@ public sealed class WeakAppMetersProcessingService(
 
             await PublishRawMessageToDeadLetterAsync(
                 message,
-                new WeakAppPayloadException("WeakApp reused a message ID with a different item set"),
+                new WeakAppPayloadException("WeakApp reused a message ID with a different item set or content"),
                 cancellationToken
             );
             return;
         }
 
         logger.ProcessedWeakAppMetersMessage(message.MessageId, readings.Count, outboxMessages.Count);
+    }
+
+    private static bool IsExactReplay(IReadOnlyList<NormalizedReading> incoming, Dictionary<int, string> persisted) =>
+        incoming.Count == persisted.Count
+        && incoming.All(reading =>
+            persisted.TryGetValue(reading.ItemIndex, out string? rawRecord)
+            && RawRecordsEqual(reading.RawRecord, rawRecord)
+        );
+
+    private static bool RawRecordsEqual(JsonElement incoming, string persisted)
+    {
+        using JsonDocument document = JsonDocument.Parse(persisted);
+        return JsonElement.DeepEquals(incoming, document.RootElement);
     }
 
     private static bool IsDuplicateSourceMessageItem(DbUpdateException exception) =>
@@ -181,6 +194,7 @@ public sealed class WeakAppMetersProcessingService(
         using (var writer = new Utf8JsonWriter(buffer))
         {
             writer.WriteStartObject();
+            writer.WriteNumber("schemaVersion", 1);
             writer.WriteString("messageId", message.MessageId);
             writer.WriteString("source", message.Source);
             writer.WriteString("fetchedAt", message.FetchedAt);
@@ -212,7 +226,11 @@ internal static partial class WeakAppMetersProcessingServiceLogs
         Level = LogLevel.Information,
         Message = "Skipped duplicate WeakApp meters message {MessageId}: {ReadingCount} readings already persisted"
     )]
-    internal static partial void SkippedDuplicateWeakAppMetersMessage(this ILogger logger, string messageId, int readingCount);
+    internal static partial void SkippedDuplicateWeakAppMetersMessage(
+        this ILogger logger,
+        string messageId,
+        int readingCount
+    );
 
     [LoggerMessage(
         Level = LogLevel.Information,

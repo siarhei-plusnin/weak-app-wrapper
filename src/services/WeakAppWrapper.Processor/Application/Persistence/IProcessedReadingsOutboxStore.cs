@@ -8,5 +8,12 @@ public interface IProcessedReadingsOutboxStore
 
     Task MarkPublishedAsync(Guid outboxMessageId, DateTimeOffset publishedAt, CancellationToken cancellationToken);
 
-    Task MarkFailedAsync(Guid outboxMessageId, string errorMessage, CancellationToken cancellationToken);
+    Task MarkFailedAsync(
+        Guid outboxMessageId,
+        string errorMessage,
+        DateTimeOffset nextAttemptAt,
+        CancellationToken cancellationToken
+    );
+
+    Task<int> DeletePublishedBeforeAsync(DateTimeOffset cutoff, CancellationToken cancellationToken);
 }

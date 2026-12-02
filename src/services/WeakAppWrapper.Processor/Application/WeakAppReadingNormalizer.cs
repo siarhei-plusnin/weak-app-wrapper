@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using WeakAppWrapper.Contracts.Messages;
 
@@ -10,6 +11,8 @@ public static class WeakAppReadingNormalizer
     private const int MaxSourceMessageIdLength = 200;
     private const int MaxTypeLength = 100;
     private const int MaxNameLength = 200;
+    private const int MaxMeterCount = 10_000;
+    private const int MaxPayloadBytes = 768 * 1024;
 
     public static IReadOnlyList<NormalizedReading> Normalize(WeakAppMetersPolledMessage message)
     {
@@ -35,26 +38,48 @@ public static class WeakAppReadingNormalizer
             throw new WeakAppPayloadException("WeakApp payload root must be a JSON array of meters");
         }
 
+        if (message.Payload.GetArrayLength() > MaxMeterCount)
+        {
+            throw new WeakAppPayloadException($"WeakApp payload exceeds the maximum of {MaxMeterCount} meters");
+        }
+
+        if (Encoding.UTF8.GetByteCount(message.Payload.GetRawText()) > MaxPayloadBytes)
+        {
+            throw new WeakAppPayloadException($"WeakApp payload exceeds the maximum of {MaxPayloadBytes} bytes");
+        }
+
         return message
             .Payload.EnumerateArray()
-            .Select((meter, itemIndex) =>
-            {
-                if (meter.ValueKind != JsonValueKind.Object)
+            .Select(
+                (meter, itemIndex) =>
                 {
-                    throw new WeakAppPayloadException("WeakApp meter entries must be JSON objects");
-                }
+                    if (meter.ValueKind != JsonValueKind.Object)
+                    {
+                        throw new WeakAppPayloadException("WeakApp meter entries must be JSON objects");
+                    }
 
-                return new NormalizedReading(
-                    source,
-                    messageId,
-                    itemIndex,
-                    ReadRequiredString(meter, "type", "WeakApp meter type must be a non-empty string", MaxTypeLength),
-                    ReadRequiredString(meter, "name", "WeakApp meter name must be a non-empty string", MaxNameLength),
-                    ReadPayloadObject(meter).Clone(),
-                    meter.Clone(),
-                    message.FetchedAt
-                );
-            })
+                    string type = ReadRequiredString(
+                        meter,
+                        "type",
+                        "WeakApp meter type must be a non-empty string",
+                        MaxTypeLength
+                    );
+                    string name = ReadRequiredName(meter);
+                    JsonElement payload = ReadPayloadObject(meter);
+                    ValidateKnownPayload(type, payload);
+
+                    return new NormalizedReading(
+                        source,
+                        messageId,
+                        itemIndex,
+                        type,
+                        name,
+                        payload.Clone(),
+                        meter.Clone(),
+                        message.FetchedAt
+                    );
+                }
+            )
             .ToArray();
     }
 
@@ -68,9 +93,79 @@ public static class WeakAppReadingNormalizer
         return payload;
     }
 
-    private static string ReadRequiredString(JsonElement element, string propertyName, string errorMessage, int maxLength)
+    private static string ReadRequiredName(JsonElement meter)
     {
-        if (!element.TryGetProperty(propertyName, out JsonElement property) || property.ValueKind != JsonValueKind.String)
+        if (!meter.TryGetProperty("name", out JsonElement property) || property.ValueKind != JsonValueKind.String)
+        {
+            throw new WeakAppPayloadException("WeakApp meter name must be a non-empty string");
+        }
+
+        string name = property.GetString() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new WeakAppPayloadException("WeakApp meter name must be a non-empty string");
+        }
+
+        if (name.Length > MaxNameLength)
+        {
+            throw new WeakAppPayloadException(
+                $"WeakApp meter name exceeds the maximum supported length of {MaxNameLength}"
+            );
+        }
+
+        return name;
+    }
+
+    private static void ValidateKnownPayload(string type, JsonElement payload)
+    {
+        switch (type)
+        {
+            case "air_quality":
+                RequireNumber(payload, "co2", type);
+                RequireNumber(payload, "pm25", type);
+                RequireNumber(payload, "humidity", type);
+                break;
+            case "energy":
+                RequireNumber(payload, "energy", type);
+                break;
+            case "motion":
+                if (
+                    !payload.TryGetProperty("motionDetected", out JsonElement motion)
+                    || motion.ValueKind is not (JsonValueKind.True or JsonValueKind.False)
+                )
+                {
+                    throw new WeakAppPayloadException(
+                        "WeakApp motion payload must contain a boolean motionDetected value"
+                    );
+                }
+
+                break;
+        }
+    }
+
+    private static void RequireNumber(JsonElement payload, string propertyName, string type)
+    {
+        if (
+            !payload.TryGetProperty(propertyName, out JsonElement value)
+            || value.ValueKind != JsonValueKind.Number
+            || !value.TryGetDouble(out _)
+        )
+        {
+            throw new WeakAppPayloadException($"WeakApp {type} payload must contain a numeric {propertyName} value");
+        }
+    }
+
+    private static string ReadRequiredString(
+        JsonElement element,
+        string propertyName,
+        string errorMessage,
+        int maxLength
+    )
+    {
+        if (
+            !element.TryGetProperty(propertyName, out JsonElement property)
+            || property.ValueKind != JsonValueKind.String
+        )
         {
             throw new WeakAppPayloadException(errorMessage);
         }

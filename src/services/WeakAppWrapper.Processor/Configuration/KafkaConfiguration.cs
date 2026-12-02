@@ -13,4 +13,5 @@ public sealed class KafkaConfiguration
     public required string ClientId { get; init; }
     public int WorkersCount { get; init; } = 1;
     public int BufferSize { get; init; } = 100;
+    public int ProducerTimeoutMs { get; init; } = 10_000;
 }
