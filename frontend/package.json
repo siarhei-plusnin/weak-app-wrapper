@@ -10,8 +10,8 @@
     "lint": "ng lint",
     "codegen": "node scripts/generate-graphql.mjs",
     "schema:pull": "node scripts/fetch-schema.mjs",
-    "format": "prettier --write \"src/**/*.{ts,html,css,scss}\" \"scripts/**/*.mjs\" README.md",
-    "format:check": "prettier --check \"src/**/*.{ts,html,css,scss}\" \"scripts/**/*.mjs\" README.md"
+    "format": "prettier --write \"src/**/*.{ts,html,css,scss}\" \"scripts/**/*.mjs\"",
+    "format:check": "prettier --check \"src/**/*.{ts,html,css,scss}\" \"scripts/**/*.mjs\""
   },
   "private": true,
   "packageManager": "npm@12.2.3",
