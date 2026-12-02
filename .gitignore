@@ -293,6 +293,13 @@ FakesAssemblies/
 .ntvs_analysis.dat
 node_modules/
 
+# Angular workspace build output
+/frontend/dist/
+/frontend/.angular/
+/frontend/out-tsc/
+/frontend/coverage/
+/frontend/.vscode/
+
 # Visual Studio 6 build log
 *.plg
 

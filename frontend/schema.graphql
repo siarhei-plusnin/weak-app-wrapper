@@ -1,0 +1,134 @@
+# Generated from the WeakApp WebApi GraphQL SDL.
+# Do not edit by hand. Refresh with `npm run schema:pull`.
+
+schema {
+  query: ReadingQuery
+}
+
+type AirQualityPayload {
+  co2: Float
+  pm25: Float
+  humidity: Float
+}
+
+type EnergyPayload {
+  energy: Float
+}
+
+type LatestMetricValue {
+  readingId: UUID!
+  source: String!
+  name: String!
+  type: String!
+  metricKey: String!
+  capturedAt: DateTime!
+  numericValue: Float
+  booleanValue: Boolean
+  locationName: String!
+}
+
+type MotionPayload {
+  motionDetected: Boolean
+}
+
+type Reading {
+  payload: ReadingPayload
+  id: UUID!
+  source: String!
+  type: String!
+  name: String!
+  locationName: String!
+  capturedAt: DateTime!
+  createdAt: DateTime!
+}
+
+type ReadingAggregation {
+  source: String!
+  name: String
+  type: String
+  bucketStart: DateTime
+  metricKey: MetricKey
+  count: Long!
+  sum: Float
+  average: Float
+  minimum: Float
+  maximum: Float
+  trueCount: Long
+  falseCount: Long
+  trueRate: Float
+  locationName: String
+}
+
+type ReadingPage {
+  items: [Reading!]!
+  totalCount: Long!
+  page: Int!
+  pageSize: Int!
+}
+
+type ReadingQuery {
+  readings(filter: ReadingFilterInput page: Int! = 1 pageSize: Int! = 50 sortBy: ReadingSortField! = CAPTURED_AT sortDirection: ReadingSortDirection! = DESC): ReadingPage! @cost(weight: "10")
+  latestReadings(filter: ReadingFilterInput limit: Int! = 100): [Reading!]! @cost(weight: "20")
+  latestValues(metricKey: MetricKey! filter: ReadingFilterInput limit: Int! = 100): [LatestMetricValue!]! @cost(weight: "20")
+  aggregationsByLocation(filter: ReadingFilterInput limit: Int! = 500): [ReadingAggregation!]! @cost(weight: "20")
+  aggregationsByType(filter: ReadingFilterInput limit: Int! = 500): [ReadingAggregation!]! @cost(weight: "20")
+  aggregationsByTime(filter: ReadingFilterInput bucket: TimeBucket! = HOUR limit: Int! = 500): [ReadingAggregation!]! @cost(weight: "20")
+}
+
+type UnknownPayload {
+  type: String!
+  json: String!
+}
+
+union ReadingPayload = AirQualityPayload | EnergyPayload | MotionPayload | UnknownPayload
+
+input ReadingFilterInput {
+  source: String
+  name: String
+  type: String
+  metricKey: MetricKey
+  from: DateTime
+  to: DateTime
+  minValue: Float
+  maxValue: Float
+}
+
+enum MetricKey {
+  CO2
+  PM25
+  HUMIDITY
+  ENERGY
+  MOTION_DETECTED
+}
+
+enum ReadingSortDirection {
+  ASC
+  DESC
+}
+
+enum ReadingSortField {
+  CAPTURED_AT
+  NAME
+  TYPE
+  SOURCE
+}
+
+enum TimeBucket {
+  MINUTE
+  HOUR
+  DAY
+}
+
+"The purpose of the `cost` directive is to define a `weight` for GraphQL types, fields, and arguments. Static analysis can use these weights when calculating the overall cost of a query or response."
+directive @cost("The `weight` argument defines what value to add to the overall cost for every appearance, or possible appearance, of a type, field, argument, etc." weight: String!) on SCALAR | OBJECT | FIELD_DEFINITION | ARGUMENT_DEFINITION | ENUM | INPUT_FIELD_DEFINITION
+
+"The `@specifiedBy` directive is used within the type system definition language to provide a URL for specifying the behavior of custom scalar definitions."
+directive @specifiedBy("The specifiedBy URL points to a human-readable specification. This field will only read a result for scalar types." url: String!) on SCALAR
+
+"The `DateTime` scalar represents an ISO-8601 compliant date time type."
+scalar DateTime @specifiedBy(url: "https:\/\/www.graphql-scalars.com\/date-time")
+
+"The `Long` scalar type represents non-fractional signed whole 64-bit numeric values. Long can represent values between -(2^63) and 2^63 - 1."
+scalar Long
+
+scalar UUID @specifiedBy(url: "https:\/\/tools.ietf.org\/html\/rfc4122")

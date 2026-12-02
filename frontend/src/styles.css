@@ -1,0 +1,102 @@
+@import 'tailwindcss';
+@import '@angular/material/prebuilt-themes/azure-blue.css';
+
+:root {
+  color-scheme: light;
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: #f5f7f5;
+  color: #193a32;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.filter-select .mat-mdc-form-field-subscript-wrapper {
+  display: none;
+}
+
+.filter-select .mat-mdc-text-field-wrapper {
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.filter-select .mat-mdc-form-field-infix {
+  min-height: 48px;
+  padding-top: 13px;
+  padding-bottom: 10px;
+}
+
+.filter-select .mat-mdc-form-field-outline {
+  color: #dfe8e2;
+}
+
+.filter-select .mat-mdc-floating-label {
+  color: #5f7168;
+  font-size: 12px;
+}
+
+.filter-select .mat-mdc-select-value {
+  color: #3d574a;
+  font-size: 13px;
+}
+
+.filter-select .mat-mdc-select-arrow {
+  color: #5f7168;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+:focus-visible {
+  outline: 3px solid #287052;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

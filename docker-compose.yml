@@ -171,6 +171,16 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: weak-app-dashboard:local
+    container_name: weak-app-dashboard
+    expose:
+      - "80"
+    restart: unless-stopped
+
   reverse-proxy:
     image: caddy:2-alpine
     container_name: reverse-proxy
@@ -186,6 +196,8 @@ services:
         condition: service_started
       notification-service:
         condition: service_healthy
+      frontend:
+        condition: service_started
     restart: unless-stopped
 
 volumes:

@@ -1,0 +1,11 @@
+# Docker uses this file for the ./frontend context; the repository root
+# .dockerignore applies only to builds whose context is the repository root.
+node_modules
+dist
+.angular
+coverage
+out-tsc
+.git
+.vscode
+README.md
+proxy.conf.json
